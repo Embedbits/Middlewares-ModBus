@@ -121,13 +121,13 @@ UnitTesting_Add_Test(
 )
 
 # Example (project handler module template) - built with fake HAL instead of
-# ModBus_Hal.c, complete slave stack is exercised through ModBus_Port.h
+# ModBusApp_Hal.c, complete slave stack is exercised through ModBusApp_Port.h
 UnitTesting_Add_Test(
     NAME            ModBus_Example
     TEST_SOURCE     Test_ModBus_Example.cpp
-    UUT_SOURCES     ${MODBUS_EXAMPLE_DIR}/ModBus.cpp
-                    ${MODBUS_EXAMPLE_DIR}/ModBus_Data.cpp
-                    ${MODBUS_EXAMPLE_DIR}/ModBus_PhyUsart.cpp
+    UUT_SOURCES     ${MODBUS_EXAMPLE_DIR}/ModBusApp.cpp
+                    ${MODBUS_EXAMPLE_DIR}/ModBusApp_Data.cpp
+                    ${MODBUS_EXAMPLE_DIR}/ModBusApp_PhyUsart.cpp
     SOURCES         ${MODBUS_UT_APP_SOURCES}
                     ${MODBUS_DIR}/AppLayer/ModBus_App_RC.cpp
                     ${MODBUS_DIR}/AppLayer/ModBus_App_RDI.cpp

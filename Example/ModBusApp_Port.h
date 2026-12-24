@@ -1,7 +1,7 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_Port.h
- * \ingroup ModBus
+ * \file ModBusApp_Port.h
+ * \ingroup ModBusApp
  * \brief ModBus handler module public functionality
  *
  * This file contains all available public functionality, any other files shall
@@ -9,24 +9,24 @@
  *
  * Usage:
  * \code
- * ModBus_Init();
+ * ModBusApp_Init();
  *
  * while( 1 )
  * {
- *     ModBus_Task();    // called every MODBUS_TASK_PERIOD_MS (ModBus.h)
+ *     ModBusApp_Task();    // called every MODBUSAPP_TASK_PERIOD_MS (ModBusApp.h)
  * }
  * \endcode
  */
 
-#ifndef MODBUS_MODBUS_PORT_H
-#define MODBUS_MODBUS_PORT_H
+#ifndef MODBUSAPP_MODBUSAPP_PORT_H
+#define MODBUSAPP_MODBUSAPP_PORT_H
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* ============================== INCLUDES ================================== */
-#include "ModBus_Types.h"                   /* Module types definition        */
+#include "ModBusApp_Types.h"                /* Module types definition        */
 /* ============================== TYPEDEFS ================================== */
 
 /* ========================== SYMBOLIC CONSTANTS ============================ */
@@ -37,14 +37,14 @@ extern "C" {
 
 /* ========================= EXPORTED FUNCTIONS ============================= */
 
-modBus_ModuleVersion_t      ModBus_Get_ModuleVersion           ( void );
+modBusApp_ModuleVersion_t   ModBusApp_Get_ModuleVersion        ( void );
 
-void                        ModBus_Init                        ( void );
-void                        ModBus_Deinit                      ( void );
-void                        ModBus_Task                        ( void );
+void                        ModBusApp_Init                     ( void );
+void                        ModBusApp_Deinit                   ( void );
+void                        ModBusApp_Task                     ( void );
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* MODBUS_MODBUS_PORT_H */
+#endif /* MODBUSAPP_MODBUSAPP_PORT_H */

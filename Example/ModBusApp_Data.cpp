@@ -1,7 +1,7 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_Data.cpp
- * \ingroup ModBus
+ * \file ModBusApp_Data.cpp
+ * \ingroup ModBusApp
  * \brief Application data accessed through ModBus.
  *
  * In real application the callbacks read / write application modules (eg.
@@ -9,7 +9,7 @@
  */
 
 /* ============================= INCLUDES =================================== */
-#include "ModBus_Data.hpp"                  /* Self include                   */
+#include "ModBusApp_Data.hpp"               /* Self include                   */
 /* ========================= SYMBOLIC CONSTANTS ============================= */
 
 /** Highest supported operation mode */

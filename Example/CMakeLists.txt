@@ -5,56 +5,56 @@
 
 #======================== Library configuration ===============================#
 # Publicly included directories to provide headers include
-set( ModBus_PublicIncludeDirs
+set( ModBusApp_PublicIncludeDirs
     
 )
 
 
 # Privately included directories to provide headers include
-set( ModBus_PrivateIncludeDirs
+set( ModBusApp_PrivateIncludeDirs
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 
 # Source files list for current library generation
-set( ModBus_SourceFiles
-    ModBus.cpp
-    ModBus_Data.cpp
-    ModBus_PhyUsart.cpp
-    ModBus_Hal.c
+set( ModBusApp_SourceFiles
+    ModBusApp.cpp
+    ModBusApp_Data.cpp
+    ModBusApp_PhyUsart.cpp
+    ModBusApp_Hal.c
 )
 
 
 # List of public header files provided by the current library
-set( ModBus_PublicHeaders 
-    ModBus_Types.h
-    ModBus_Port.h
+set( ModBusApp_PublicHeaders 
+    ModBusApp_Types.h
+    ModBusApp_Port.h
 )
 
 
 # List of dependent libraries that are publicly used by the current library
-set( ModBus_PublicDependentLibs
-    ModBusUser_Lib
+set( ModBusApp_PublicDependentLibs
+    ModBusCore_Lib
 )
 
 
 # List of dependent libraries that are privately used by the current library
-set( ModBus_PrivateDependentLibs
+set( ModBusApp_PrivateDependentLibs
     
 )
 
 
 #========================== Library generation ================================#
 # Create library
-add_library(ModBus_Lib STATIC ${ModBus_SourceFiles})
+add_library(ModBusApp_Lib STATIC ${ModBusApp_SourceFiles})
 
 
 # Include necessary libraries to the target
-target_link_libraries( ModBus_Lib
+target_link_libraries( ModBusApp_Lib
     PUBLIC 
-        ${ModBus_PublicDependentLibs} 
+        ${ModBusApp_PublicDependentLibs} 
     PRIVATE 
-        ${ModBus_PrivateDependentLibs}
+        ${ModBusApp_PrivateDependentLibs}
 )
 
 
@@ -65,7 +65,7 @@ set(PUBLIC_HEADERS_DIR ${CMAKE_CURRENT_BINARY_DIR}/PublicHeaders)
 file(MAKE_DIRECTORY ${PUBLIC_HEADERS_DIR})
 
 # Process all public headers
-foreach(PublicHeader IN LISTS ModBus_PublicHeaders)
+foreach(PublicHeader IN LISTS ModBusApp_PublicHeaders)
     
     # Copy (or configure) only the public header there
     configure_file(
@@ -78,18 +78,18 @@ endforeach()
 
 
 # Set include directories for the created target
-target_include_directories( ModBus_Lib
+target_include_directories( ModBusApp_Lib
     PUBLIC
         $<BUILD_INTERFACE:${PUBLIC_HEADERS_DIR}>
         $<INSTALL_INTERFACE:include>
-        ${ModBus_PublicIncludeDirs}
+        ${ModBusApp_PublicIncludeDirs}
     PRIVATE
-        ${ModBus_PrivateIncludeDirs}
+        ${ModBusApp_PrivateIncludeDirs}
 )
 
 
 # Print status message
-message(STATUS "ModBus_Lib library created")
+message(STATUS "ModBusApp_Lib library created")
 
 #========================= Documentation configuration ========================#
 if(DOXYGEN_AVAILABLE STREQUAL "ON")

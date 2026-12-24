@@ -1,7 +1,7 @@
 /**
  * \author Mr.Nobody
- * \file ModBus.h
- * \ingroup ModBus
+ * \file ModBusApp.h
+ * \ingroup ModBusApp
  * \brief ModBus handler module common functionality header file.
  *
  * This file contains the configuration and common functionality used
@@ -9,33 +9,33 @@
  *
  */
 
-#ifndef MODBUS_MODBUS_H
-#define MODBUS_MODBUS_H
+#ifndef MODBUSAPP_MODBUSAPP_H
+#define MODBUSAPP_MODBUSAPP_H
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* ============================= INCLUDES =================================== */
-#include "ModBus_Types.h"                   /* Module types definitions       */
+#include "ModBusApp_Types.h"                /* Module types definitions       */
 /* ============================= TYPEDEFS =================================== */
 
 /* ========================= SYMBOLIC CONSTANTS ============================= */
 
-/** Period of ModBus_Task() execution in ms [0.001s] */
-#define MODBUS_TASK_PERIOD_MS                   ( 1u )
+/** Period of ModBusApp_Task() execution in ms [0.001s] */
+#define MODBUSAPP_TASK_PERIOD_MS                ( 1u )
 
 /** Slave address of the device [1-247] */
-#define MODBUS_SLAVE_ADDRESS                    ( 0x01u )
+#define MODBUSAPP_SLAVE_ADDRESS                 ( 0x01u )
 
 /** Bus baudrate in bit/s */
-#define MODBUS_BUS_BAUDRATE                     ( 19200u )
+#define MODBUSAPP_BUS_BAUDRATE                  ( 19200u )
 
 /** Bus parity (ModBus RTU default is even parity) */
-#define MODBUS_BUS_PARITY                       ( MODBUS_PARITY_EVEN )
+#define MODBUSAPP_BUS_PARITY                    ( MODBUS_PARITY_EVEN )
 
 /** Bus stop bits */
-#define MODBUS_BUS_STOPBITS                     ( MODBUS_STOPBIT_1 )
+#define MODBUSAPP_BUS_STOPBITS                  ( MODBUS_STOPBIT_1 )
 
 /* ========================= EXPORTED MACROS ================================ */
 
@@ -47,4 +47,4 @@ extern "C" {
 }
 #endif
 
-#endif /* MODBUS_MODBUS_H */
+#endif /* MODBUSAPP_MODBUSAPP_H */

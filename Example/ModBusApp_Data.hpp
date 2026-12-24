@@ -1,7 +1,7 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_Data.hpp
- * \ingroup ModBus
+ * \file ModBusApp_Data.hpp
+ * \ingroup ModBusApp
  * \brief Application data accessed through ModBus (callbacks used by
  *        function handlers configuration).
  *
@@ -22,8 +22,8 @@
  * | File             | 1       | R/W    | 16 records of user data          |
  */
 
-#ifndef MODBUS_MODBUS_DATA_HPP
-#define MODBUS_MODBUS_DATA_HPP
+#ifndef MODBUSAPP_MODBUSAPP_DATA_HPP
+#define MODBUSAPP_MODBUSAPP_DATA_HPP
 
 /* ============================= INCLUDES =================================== */
 #include "ModBus_App_Types.hpp"             /* Application layer types        */
@@ -69,4 +69,4 @@ modBus_RequestState_t  ModBus_Data_Get_Revision      ( const uint8_t **objData, 
 /* Simulation of application (called cyclically) */
 void                   ModBus_Data_Task         ( modBus_Time_t taskTime );
 
-#endif /* MODBUS_MODBUS_DATA_HPP */
+#endif /* MODBUSAPP_MODBUSAPP_DATA_HPP */

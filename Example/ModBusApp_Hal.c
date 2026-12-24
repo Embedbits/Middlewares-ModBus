@@ -1,7 +1,7 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_Hal.c
- * \ingroup ModBus
+ * \file ModBusApp_Hal.c
+ * \ingroup ModBusApp
  * \brief Hardware interface of ModBus physical layer - implementation skeleton.
  *
  * Connect the functions to the BSP (eg. USART MCAL with DMA, receiver timeout
@@ -10,7 +10,7 @@
  */
 
 /* ============================== INCLUDES ================================== */
-#include "ModBus_Hal.h"                     /* Self include                   */
+#include "ModBusApp_Hal.h"                  /* Self include                   */
 /* ============================== TYPEDEFS ================================== */
 
 /* ======================== FORWARD DECLARATIONS ============================ */
@@ -30,7 +30,7 @@
  *
  * \param busConfig [in]: Baudrate, parity and stop bits
  */
-void ModBus_Hal_Init( const modBus_BusConfig_t *busConfig )
+void ModBusApp_Hal_Init( const modBus_BusConfig_t *busConfig )
 {
     (void)busConfig;
 
@@ -44,7 +44,7 @@ void ModBus_Hal_Init( const modBus_BusConfig_t *busConfig )
  * \param buffer [in]: Frame to be transmitted
  * \param length [in]: Count of bytes
  */
-void ModBus_Hal_StartTransmit( const uint8_t *buffer, modBus_MsgLength_t length )
+void ModBusApp_Hal_StartTransmit( const uint8_t *buffer, modBus_MsgLength_t length )
 {
     (void)buffer;
     (void)length;
@@ -56,7 +56,7 @@ void ModBus_Hal_StartTransmit( const uint8_t *buffer, modBus_MsgLength_t length 
 /**
  * \brief Stops transmission
  */
-void ModBus_Hal_StopTransmit( void )
+void ModBusApp_Hal_StopTransmit( void )
 {
     /* TODO: stop transmission */
 }
@@ -67,7 +67,7 @@ void ModBus_Hal_StopTransmit( void )
  *
  * \return \ref MODBUS_TX_FINISHED when the last byte was sent
  */
-modBus_TxStatus_t ModBus_Hal_Get_TxStatus( void )
+modBus_TxStatus_t ModBusApp_Hal_Get_TxStatus( void )
 {
     /* TODO: transmission complete flag */
     return ( MODBUS_TX_FINISHED );
@@ -80,7 +80,7 @@ modBus_TxStatus_t ModBus_Hal_Get_TxStatus( void )
  * \param buffer     [in]: Reception buffer
  * \param bufferSize [in]: Size of reception buffer
  */
-void ModBus_Hal_StartReceive( uint8_t *buffer, modBus_MsgLength_t bufferSize )
+void ModBusApp_Hal_StartReceive( uint8_t *buffer, modBus_MsgLength_t bufferSize )
 {
     (void)buffer;
     (void)bufferSize;
@@ -92,7 +92,7 @@ void ModBus_Hal_StartReceive( uint8_t *buffer, modBus_MsgLength_t bufferSize )
 /**
  * \brief Stops reception
  */
-void ModBus_Hal_StopReceive( void )
+void ModBusApp_Hal_StopReceive( void )
 {
     /* TODO: stop reception */
 }
@@ -105,7 +105,7 @@ void ModBus_Hal_StopReceive( void )
  *
  * \return \ref MODBUS_RX_READY when end of frame was detected
  */
-modBus_RxStatus_t ModBus_Hal_Get_RxStatus( modBus_MsgLength_t *rcvdLength )
+modBus_RxStatus_t ModBusApp_Hal_Get_RxStatus( modBus_MsgLength_t *rcvdLength )
 {
     /* TODO: receiver timeout flag and count of received bytes */
     *rcvdLength = 0u;
@@ -119,7 +119,7 @@ modBus_RxStatus_t ModBus_Hal_Get_RxStatus( modBus_MsgLength_t *rcvdLength )
  *
  * \param ledActive [in]: Non-zero value activates indication
  */
-void ModBus_Hal_Set_ActivityLed( uint8_t ledActive )
+void ModBusApp_Hal_Set_ActivityLed( uint8_t ledActive )
 {
     (void)ledActive;
 

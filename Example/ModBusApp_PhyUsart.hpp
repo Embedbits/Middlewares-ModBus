@@ -1,12 +1,12 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_PhyUsart.hpp
- * \ingroup ModBus
+ * \file ModBusApp_PhyUsart.hpp
+ * \ingroup ModBusApp
  * \brief ModBus USART Physical Layer (PL) header file.
  */
 
-#ifndef MODBUS_MODBUS_PHYUSART_HPP
-#define MODBUS_MODBUS_PHYUSART_HPP
+#ifndef MODBUSAPP_MODBUSAPP_PHYUSART_HPP
+#define MODBUSAPP_MODBUSAPP_PHYUSART_HPP
 /* ============================= INCLUDES =================================== */
 #include "ModBus_Phy.hpp"                   /* Physical layer interface       */
 #include "ModBus_Core_Types.h"              /* Module C types definition      */
@@ -59,4 +59,4 @@ namespace ModBus
     };
 } /* namespace ModBus */
 
-#endif /* MODBUS_MODBUS_PHYUSART_HPP */
+#endif /* MODBUSAPP_MODBUSAPP_PHYUSART_HPP */

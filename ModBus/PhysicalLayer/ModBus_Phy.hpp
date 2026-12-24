@@ -4,7 +4,7 @@
  * \ingroup ModBus
  * \brief ModBus Physical Layer (PL) interface.
  *
- * Physical layer is implemented by user (see Example/ModBus_PhyUsart.cpp) and
+ * Physical layer is implemented by user (see Example/ModBusApp_PhyUsart.cpp) and
  * it is used by transport layer (slave or master). Transport layer works only
  * by polling - the physical layer does not need any callback into the module.
  *

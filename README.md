@@ -9,47 +9,69 @@ layer.
 ## Repository structure
 
 The component follows the same layout as other vendored middlewares (e.g.
-FreeRTOS) - it is located in `Middlewares/ThirdParty/ModBus` of the project:
+Log, CRSF) - it is located in `Middlewares/Core/ModBus` of the project:
 
 ```text
 Middlewares/
-├── ModBus/                  Project handler module - created from Example/,
-│   ├── CMakeLists.txt       owned by the project, never overwritten
-│   ├── ModBus.cpp / .h      (stack composition, configuration)
-│   ├── ModBus_Port.h        (ModBus_Init / ModBus_Deinit / ModBus_Task)
-│   ├── ModBus_Types.h
-│   ├── ModBus_Data.cpp/.hpp (application data callbacks)
-│   ├── ModBus_PhyUsart.*    (physical layer over ModBus_Hal.h)
-│   └── ModBus_Hal.c / .h    (hardware interface - implement for the board)
-└── ThirdParty/ModBus/       This repository
-    ├── CMakeLists.txt       Creates the handler module, adds the stack
-    ├── Example/             Handler module template
-    ├── ModBus/              ModBus RTU stack library (ModBusUser_Lib)
+├── ModBusApp/                  Project handler module - created from Example/,
+│   ├── CMakeLists.txt          owned by the project, never overwritten
+│   ├── ModBusApp.cpp / .h      (stack composition, configuration)
+│   ├── ModBusApp_Port.h        (ModBusApp_Init / ModBusApp_Deinit / ModBusApp_Task)
+│   ├── ModBusApp_Types.h
+│   ├── ModBusApp_Data.cpp/.hpp (application data callbacks)
+│   ├── ModBusApp_PhyUsart.*    (physical layer over ModBusApp_Hal.h)
+│   └── ModBusApp_Hal.c / .h    (hardware interface - implement for the board)
+└── Core/ModBus/                This repository
+    ├── CMakeLists.txt          Creates the handler module, adds the stack and
+    │                           the handler module to the build
+    ├── Example/                Handler module template (library ModBusApp_Lib)
+    ├── ModBus/                 ModBus RTU stack library (ModBusCore_Lib)
     │   ├── AppLayer/
     │   ├── TransportLayer/
     │   └── PhysicalLayer/
-    └── Tests/UnitTests/     Host unit tests
+    └── Tests/UnitTests/        Host unit tests
 ```
 
 ### Handler module creation
 
-During project configuration the root `CMakeLists.txt` checks the handler
-module folder `Middlewares/ModBus`:
+The component creates and wires its handler module itself: the middleware
+import of EmBi platform does not scaffold a handler module for a component
+with `Example/` and writes no line for it into `Middlewares.cmake`. During
+project configuration the root `CMakeLists.txt` checks the handler module
+folder `Middlewares/ModBusApp`:
 
-| State of `Middlewares/ModBus`                        | Action |
-|------------------------------------------------------|--------|
-| `ModBus.cpp` exists (example already copied)          | nothing |
-| Folder does not exist or it is empty                  | example is copied and added to the build |
-| Unmodified scaffold of EmBi platform (`ModBus.c` with empty `ModBus_Task`) | scaffold is replaced by the example, configuration stops once with request to configure again (the scaffold has already been processed by `Middlewares.cmake`) |
-| Anything else (user's own handler module)             | nothing, warning is printed |
+| State of the project                                                           | Action                                      |
+|--------------------------------------------------------------------------------|---------------------------------------------|
+| `ModBusApp/ModBusApp.cpp` exists (example already copied)                      | nothing                                     |
+| Handler module of an older version `ModBus/ModBus.cpp`                         | `ModBusApp` is not created, warning printed |
+| Unmodified scaffold of an older import (`ModBusApp.c`, empty `ModBusApp_Task`) | scaffold is replaced by the example         |
+| `ModBusApp` does not exist or it is empty                                      | example is copied                           |
+| Anything else (handler module of the project)                                  | nothing, warning is printed                 |
 
-The handler module is part of the project - adapt `ModBus.h` (slave address,
-bus configuration, task period), `ModBus_Data.cpp` (data map) and implement
-`ModBus_Hal.c` (USART / DMA / receiver timeout / RS-485 driver enable). To get
-a fresh copy of the example delete the folder `Middlewares/ModBus`.
+The handler module (folder with `CMakeLists.txt`) is added to the build by the
+root `CMakeLists.txt` of the component, after the stack library
+`ModBusCore_Lib`, so the copied example is built in the same configuration. A
+project imported by an older middleware import has the line
+`add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/ModBusApp)` in `Middlewares.cmake` -
+the handler module is then added by that line, not by the component (the
+tests of a replaced scaffold in `ModBusApp/Tests` are no longer built).
 
-When the component is not located in `Middlewares/ThirdParty` (e.g. standalone
-unit testing), no handler module is created.
+The handler module is part of the project - adapt `ModBusApp.h` (slave
+address, bus configuration, task period), `ModBusApp_Data.cpp` (data map) and
+implement `ModBusApp_Hal.c` (USART / DMA / receiver timeout / RS-485 driver
+enable). To get a fresh copy of the example delete the folder
+`Middlewares/ModBusApp`.
+
+When the component is not located in `Middlewares/Core` or when it is
+configured by standalone unit testing (`UNIT_TEST_MODULE_PATH`), no handler
+module is created.
+
+The handler module of an older version of the component (`Middlewares/ModBus`,
+files `ModBus*`, functions `ModBus_*`, hardware interface `ModBus_Hal_*`,
+library `ModBus_Lib`) is migrated by renaming it to `ModBusApp` (files
+`ModBusApp*`, functions `ModBusApp_*`, hardware interface `ModBusApp_Hal_*`,
+configuration `MODBUSAPP_*`, library `ModBusApp_Lib`) or by deleting it to get
+the new example.
 
 ## Supported function codes (slave)
 
@@ -100,7 +122,7 @@ needs. Any other function code is answered by exception `0x01`.
 ```
 
 * **Physical layer** (`ModBus::PhysicalLayer`) - interface implemented by the
-  application (handler module `ModBus_PhyUsart.cpp` over `ModBus_Hal.h`).
+  application (handler module `ModBusApp_PhyUsart.cpp` over `ModBusApp_Hal.h`).
   Transport layers use it only by polling, no callbacks into the stack are
   needed.
 * **Slave transport layer** - receives frames, checks length, CRC and address
@@ -116,11 +138,11 @@ needs. Any other function code is answered by exception `0x01`.
   part of the module yet.
 
 Common C types of the stack are in `ModBus_Core_Types.h` (the handler module
-has its own `ModBus_Types.h`).
+has its own `ModBusApp_Types.h`).
 
 ## Integration (slave)
 
-The complete working integration is the handler module (`Example/ModBus.cpp`).
+The complete working integration is the handler module (`Example/ModBusApp.cpp`).
 Its main steps:
 
 1. **Physical layer** - derive from `ModBus::PhysicalLayer`. Reception buffer
@@ -245,7 +267,7 @@ by `UnitTesting_AddPath()` in the root `CMakeLists.txt`:
 | `UT_ModBus_AppRegisters` | RHR, RIR, WSR, WMR, MWR, RWMR, RFIFO                |
 | `UT_ModBus_AppFile`      | RFR, WFR                                            |
 | `UT_ModBus_AppDiag`      | RES, DIAG, GCEC, GCEL, RSID, RDID                   |
-| `UT_ModBus_Example`      | Handler module template with fake `ModBus_Hal.h`    |
+| `UT_ModBus_Example`      | Handler module template with fake `ModBusApp_Hal.h` |
 
 Physical layer is replaced by `UtModBus::FakePhy`
 (`Tests/UnitTests/UtModBus_FakePhy.hpp`). Examples from the MODBUS Application
@@ -285,6 +307,13 @@ ctest --preset nucleo-h503rb-unittest -L ModBus
   into `Middlewares/ModBus` of the project.
 * `ModBus_Types.h` of the stack was renamed to `ModBus_Core_Types.h` (name of
   the handler module types header).
+* Handler module renamed to `ModBusApp` (folder `Middlewares/ModBusApp`,
+  files `ModBusApp*`, library `ModBusApp_Lib`, functions `ModBusApp_Init`,
+  `ModBusApp_Deinit`, `ModBusApp_Task`, hardware interface `ModBusApp_Hal_*`,
+  configuration `MODBUSAPP_*`) - same name as the handler module scaffolded
+  by EmBi platform for other middlewares. The component is located in
+  `Middlewares/Core/ModBus` and adds the handler module to the build itself
+  (unless `Middlewares.cmake` of an older import adds it).
 * `Crc::Add_Crc` appended CRC over `length - 1` bytes and overwrote the last
   data byte - every response except Read Holding / Input Registers was sent
   corrupted. CRC is now appended behind the data.

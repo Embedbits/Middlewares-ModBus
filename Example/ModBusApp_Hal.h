@@ -1,8 +1,8 @@
 /**
  * \author Mr.Nobody
- * \file ModBus_Hal.h
- * \ingroup ModBus
- * \brief Hardware interface used by USART physical layer (ModBus_PhyUsart.cpp).
+ * \file ModBusApp_Hal.h
+ * \ingroup ModBusApp
+ * \brief Hardware interface used by USART physical layer (ModBusApp_PhyUsart.cpp).
  *
  * Functions are implemented by the application (BSP), typically over USART
  * with DMA:
@@ -12,8 +12,8 @@
  *   enable feature.
  */
 
-#ifndef MODBUS_MODBUS_HAL_H
-#define MODBUS_MODBUS_HAL_H
+#ifndef MODBUSAPP_MODBUSAPP_HAL_H
+#define MODBUSAPP_MODBUSAPP_HAL_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,27 +32,27 @@ extern "C" {
 /* ======================== EXPORTED FUNCTIONS ============================== */
 
 /** Initializes peripheral with requested bus configuration */
-void                    ModBus_Hal_Init                 ( const modBus_BusConfig_t *busConfig );
+void                    ModBusApp_Hal_Init              ( const modBus_BusConfig_t *busConfig );
 
 /** Starts transmission of buffer (buffer stays valid until transmission stop) */
-void                    ModBus_Hal_StartTransmit        ( const uint8_t *buffer, modBus_MsgLength_t length );
+void                    ModBusApp_Hal_StartTransmit     ( const uint8_t *buffer, modBus_MsgLength_t length );
 /** Stops transmission */
-void                    ModBus_Hal_StopTransmit         ( void );
+void                    ModBusApp_Hal_StopTransmit      ( void );
 /** Returns MODBUS_TX_FINISHED when the last byte (incl. stop bits) was sent */
-modBus_TxStatus_t       ModBus_Hal_Get_TxStatus         ( void );
+modBus_TxStatus_t       ModBusApp_Hal_Get_TxStatus      ( void );
 
 /** Starts reception into buffer of bufferSize bytes */
-void                    ModBus_Hal_StartReceive         ( uint8_t *buffer, modBus_MsgLength_t bufferSize );
+void                    ModBusApp_Hal_StartReceive      ( uint8_t *buffer, modBus_MsgLength_t bufferSize );
 /** Stops reception */
-void                    ModBus_Hal_StopReceive          ( void );
+void                    ModBusApp_Hal_StopReceive       ( void );
 /** Returns MODBUS_RX_READY when end of frame was detected, rcvdLength is count of received bytes */
-modBus_RxStatus_t       ModBus_Hal_Get_RxStatus         ( modBus_MsgLength_t *rcvdLength );
+modBus_RxStatus_t       ModBusApp_Hal_Get_RxStatus      ( modBus_MsgLength_t *rcvdLength );
 
 /** Controls communication activity indication (eg. LED) */
-void                    ModBus_Hal_Set_ActivityLed      ( uint8_t ledActive );
+void                    ModBusApp_Hal_Set_ActivityLed   ( uint8_t ledActive );
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* MODBUS_MODBUS_HAL_H */
+#endif /* MODBUSAPP_MODBUSAPP_HAL_H */

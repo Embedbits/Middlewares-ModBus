@@ -1,15 +1,15 @@
 /**
  * \author Mr.Nobody
- * \file ModBus.cpp
- * \ingroup ModBus
+ * \file ModBusApp.cpp
+ * \ingroup ModBusApp
  * \brief ModBus handler module - ModBus RTU slave integration.
  *
  * The module is created from example of ModBus middleware
- * (Middlewares/ThirdParty/ModBus/Example) at first project configuration and
+ * (Middlewares/Core/ModBus/Example) at first project configuration and
  * it is never overwritten afterwards - adapt it to the application.
  *
  * Composition of the whole slave stack:
- * 1. Physical layer (USART over ModBus_Hal.h, implemented by application).
+ * 1. Physical layer (USART over ModBusApp_Hal.h, implemented by application).
  * 2. Slave transport layer (framing, CRC, slave address).
  * 3. Communication diagnostics (counters, event log, Listen Only Mode).
  * 4. Function handlers configured by application data callbacks.
@@ -20,11 +20,11 @@
  */
 
 /* ============================= INCLUDES =================================== */
-#include "ModBus.h"                         /* Self include                   */
-#include "ModBus_Port.h"                    /* Own port file include          */
-#include "ModBus_Types.h"                   /* Module types definitions       */
-#include "ModBus_Data.hpp"                  /* Application data callbacks     */
-#include "ModBus_PhyUsart.hpp"              /* USART physical layer           */
+#include "ModBusApp.h"                      /* Self include                   */
+#include "ModBusApp_Port.h"                 /* Own port file include          */
+#include "ModBusApp_Types.h"                /* Module types definitions       */
+#include "ModBusApp_Data.hpp"               /* Application data callbacks     */
+#include "ModBusApp_PhyUsart.hpp"           /* USART physical layer           */
 #include "ModBus_Slave_TL.hpp"              /* Slave transport layer          */
 #include "ModBus_App.hpp"                   /* Application layer core         */
 #include "ModBus_App_CommDiag.hpp"          /* Communication diagnostics      */
@@ -50,16 +50,16 @@
 /* ========================= SYMBOLIC CONSTANTS ============================= */
 
 /** Value of major version of SW module */
-#define MODBUS_MAJOR_VERSION                ( 1u )
+#define MODBUSAPP_MAJOR_VERSION             ( 1u )
 
 /** Value of minor version of SW module */
-#define MODBUS_MINOR_VERSION                ( 0u )
+#define MODBUSAPP_MINOR_VERSION             ( 0u )
 
 /** Value of patch version of SW module */
-#define MODBUS_PATCH_VERSION                ( 0u )
+#define MODBUSAPP_PATCH_VERSION             ( 0u )
 
 /** Count of items in array */
-#define MODBUS_ITEMS_COUNT( array )         ( sizeof( array ) / sizeof( ( array )[ 0 ] ) )
+#define MODBUSAPP_ITEMS_COUNT( array )      ( sizeof( array ) / sizeof( ( array )[ 0 ] ) )
 
 /* ========================== LOCAL VARIABLES =============================== */
 
@@ -121,25 +121,25 @@ static ModBus::Slave::TransportLayer       modBus_TransportLayer( modBus_Physica
 
 static ModBus::AppLayer::CommDiagnostics   modBus_Diagnostics( modBus_TransportLayer );
 
-static ModBus::AppLayer::RC    modBus_Rc   ( modBus_Coils,            MODBUS_ITEMS_COUNT( modBus_Coils ) );
-static ModBus::AppLayer::RDI   modBus_Rdi  ( modBus_DiscreteInputs,   MODBUS_ITEMS_COUNT( modBus_DiscreteInputs ) );
-static ModBus::AppLayer::RHR   modBus_Rhr  ( modBus_HoldingRegisters, MODBUS_ITEMS_COUNT( modBus_HoldingRegisters ) );
-static ModBus::AppLayer::RIR   modBus_Rir  ( modBus_InputRegisters,   MODBUS_ITEMS_COUNT( modBus_InputRegisters ) );
-static ModBus::AppLayer::WSC   modBus_Wsc  ( modBus_Coils,            MODBUS_ITEMS_COUNT( modBus_Coils ) );
-static ModBus::AppLayer::WSR   modBus_Wsr  ( modBus_HoldingRegisters, MODBUS_ITEMS_COUNT( modBus_HoldingRegisters ) );
+static ModBus::AppLayer::RC    modBus_Rc   ( modBus_Coils,            MODBUSAPP_ITEMS_COUNT( modBus_Coils ) );
+static ModBus::AppLayer::RDI   modBus_Rdi  ( modBus_DiscreteInputs,   MODBUSAPP_ITEMS_COUNT( modBus_DiscreteInputs ) );
+static ModBus::AppLayer::RHR   modBus_Rhr  ( modBus_HoldingRegisters, MODBUSAPP_ITEMS_COUNT( modBus_HoldingRegisters ) );
+static ModBus::AppLayer::RIR   modBus_Rir  ( modBus_InputRegisters,   MODBUSAPP_ITEMS_COUNT( modBus_InputRegisters ) );
+static ModBus::AppLayer::WSC   modBus_Wsc  ( modBus_Coils,            MODBUSAPP_ITEMS_COUNT( modBus_Coils ) );
+static ModBus::AppLayer::WSR   modBus_Wsr  ( modBus_HoldingRegisters, MODBUSAPP_ITEMS_COUNT( modBus_HoldingRegisters ) );
 static ModBus::AppLayer::RES   modBus_Res  ( ModBus_Data_Get_ExceptionStatus );
 static ModBus::AppLayer::DIAG  modBus_Diag ( modBus_Diagnostics );
 static ModBus::AppLayer::GCEC  modBus_Gcec ( modBus_Diagnostics );
 static ModBus::AppLayer::GCEL  modBus_Gcel ( modBus_Diagnostics );
-static ModBus::AppLayer::WMC   modBus_Wmc  ( modBus_Coils,            MODBUS_ITEMS_COUNT( modBus_Coils ) );
-static ModBus::AppLayer::WMR   modBus_Wmr  ( modBus_HoldingRegisters, MODBUS_ITEMS_COUNT( modBus_HoldingRegisters ) );
+static ModBus::AppLayer::WMC   modBus_Wmc  ( modBus_Coils,            MODBUSAPP_ITEMS_COUNT( modBus_Coils ) );
+static ModBus::AppLayer::WMR   modBus_Wmr  ( modBus_HoldingRegisters, MODBUSAPP_ITEMS_COUNT( modBus_HoldingRegisters ) );
 static ModBus::AppLayer::RSID  modBus_Rsid ( modBus_SlaveIdConfig );
 static ModBus::AppLayer::RFR   modBus_Rfr  ( ModBus_Data_Read_FileRecords );
 static ModBus::AppLayer::WFR   modBus_Wfr  ( ModBus_Data_Write_FileRecords );
-static ModBus::AppLayer::MWR   modBus_Mwr  ( modBus_HoldingRegisters, MODBUS_ITEMS_COUNT( modBus_HoldingRegisters ) );
-static ModBus::AppLayer::RWMR  modBus_Rwmr ( modBus_HoldingRegisters, MODBUS_ITEMS_COUNT( modBus_HoldingRegisters ) );
+static ModBus::AppLayer::MWR   modBus_Mwr  ( modBus_HoldingRegisters, MODBUSAPP_ITEMS_COUNT( modBus_HoldingRegisters ) );
+static ModBus::AppLayer::RWMR  modBus_Rwmr ( modBus_HoldingRegisters, MODBUSAPP_ITEMS_COUNT( modBus_HoldingRegisters ) );
 static ModBus::AppLayer::RFIFO modBus_Rfifo( ModBus_Data_Get_EventFifo );
-static ModBus::AppLayer::RDID  modBus_Rdid ( modBus_DeviceIdObjects,  MODBUS_ITEMS_COUNT( modBus_DeviceIdObjects ) );
+static ModBus::AppLayer::RDID  modBus_Rdid ( modBus_DeviceIdObjects,  MODBUSAPP_ITEMS_COUNT( modBus_DeviceIdObjects ) );
 
 /** Supported functions. Function code not handled here is answered by exception 0x01. */
 static ModBus::FunctionsHandler * const modBus_FunctionHandlers[] =
@@ -153,7 +153,7 @@ static ModBus::FunctionsHandler * const modBus_FunctionHandlers[] =
 /** Application layer core - activates transport layer */
 static ModBus::AppLayer::Slave::AppCore    modBus_AppCore( modBus_TransportLayer,
                                                            modBus_FunctionHandlers,
-                                                           MODBUS_ITEMS_COUNT( modBus_FunctionHandlers ),
+                                                           MODBUSAPP_ITEMS_COUNT( modBus_FunctionHandlers ),
                                                            &modBus_Diagnostics );
 
 /* ======================== EXPORTED FUNCTIONS ============================== */
@@ -163,44 +163,44 @@ static ModBus::AppLayer::Slave::AppCore    modBus_AppCore( modBus_TransportLayer
  *
  * \return Module SW version
  */
-modBus_ModuleVersion_t ModBus_Get_ModuleVersion( void )
+modBusApp_ModuleVersion_t ModBusApp_Get_ModuleVersion( void )
 {
-    modBus_ModuleVersion_t retVersion;
+    modBusApp_ModuleVersion_t retVersion;
 
-    retVersion.Major = MODBUS_MAJOR_VERSION;
-    retVersion.Minor = MODBUS_MINOR_VERSION;
-    retVersion.Patch = MODBUS_PATCH_VERSION;
+    retVersion.Major = MODBUSAPP_MAJOR_VERSION;
+    retVersion.Minor = MODBUSAPP_MINOR_VERSION;
+    retVersion.Patch = MODBUSAPP_PATCH_VERSION;
 
     return ( retVersion );
 }
 
 
 /**
- * \brief Initializes module ModBus
+ * \brief Initializes module ModBusApp
  *
- * Configures slave address and bus configuration (ModBus.h). Configuration is
+ * Configures slave address and bus configuration (ModBusApp.h). Configuration is
  * applied when the transport layer initializes physical layer (first task).
  * Transport layer is activated by application core constructor.
  */
-void ModBus_Init( void )
+void ModBusApp_Init( void )
 {
-    modBus_PhysicalLayer.Set_Baudrate( MODBUS_BUS_BAUDRATE );
-    modBus_PhysicalLayer.Set_Parity( MODBUS_BUS_PARITY );
-    modBus_PhysicalLayer.Set_StopBits( MODBUS_BUS_STOPBITS );
+    modBus_PhysicalLayer.Set_Baudrate( MODBUSAPP_BUS_BAUDRATE );
+    modBus_PhysicalLayer.Set_Parity( MODBUSAPP_BUS_PARITY );
+    modBus_PhysicalLayer.Set_StopBits( MODBUSAPP_BUS_STOPBITS );
 
-    (void)modBus_TransportLayer.Set_SlaveAddr( MODBUS_SLAVE_ADDRESS );
+    (void)modBus_TransportLayer.Set_SlaveAddr( MODBUSAPP_SLAVE_ADDRESS );
 
     modBus_TransportLayer.Activate();
 }
 
 
 /**
- * \brief Deinitializes module ModBus
+ * \brief Deinitializes module ModBusApp
  *
  * Communication is stopped, transport layer returns to initialization state
  * in the next task.
  */
-void ModBus_Deinit( void )
+void ModBusApp_Deinit( void )
 {
     modBus_TransportLayer.Deactivate();
 }
@@ -208,13 +208,13 @@ void ModBus_Deinit( void )
 /* =============================== TASKS ==================================== */
 
 /**
- * \brief Main task of module ModBus
+ * \brief Main task of module ModBusApp
  *
- * Shall be called every \ref MODBUS_TASK_PERIOD_MS.
+ * Shall be called every \ref MODBUSAPP_TASK_PERIOD_MS.
  */
-void ModBus_Task( void )
+void ModBusApp_Task( void )
 {
-    ModBus_Data_Task( MODBUS_TASK_PERIOD_MS );
+    ModBus_Data_Task( MODBUSAPP_TASK_PERIOD_MS );
 
-    modBus_AppCore.Task( MODBUS_TASK_PERIOD_MS );
+    modBus_AppCore.Task( MODBUSAPP_TASK_PERIOD_MS );
 }
