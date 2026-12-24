@@ -7,7 +7,9 @@
  * Frame format: 8 data bits, parity (9-bit USART word with parity bit) and
  * stop bits from the bus configuration. Reception runs in one shot buffer
  * mode, end of frame is detected by USART receiver timeout of 3.5 characters
- * (\ref USART_RX_END_TIMEOUT).
+ * (\ref USART_RX_END_TIMEOUT). STM32F4 has no receiver timeout: there the end
+ * of frame is the idle line (one character without activity,
+ * \ref USART_RX_END_IDLE) - the frames of the tests are sent without gaps.
  */
 
 /* ============================= INCLUDES =================================== */
@@ -242,8 +244,8 @@ void ItModBus::UsartPhy::Set_StopBits( modBus_StopBits_t stopbits )
 /**
  * \brief Initializes USART with actual bus configuration
  *
- * 8 data bits (+ parity bit), receiver timeout 3.5 characters, both directions
- * in selected transfer mode. RX pin gets pull-up - the line is defined while
+ * 8 data bits (+ parity bit), receiver timeout 3.5 characters (STM32F4: idle
+ * line), both directions in selected transfer mode. RX pin gets pull-up - the line is defined while
  * the TX pin of the other side is not initialized yet.
  */
 void ItModBus::UsartPhy::PhyInit( void )
@@ -259,12 +261,21 @@ void ItModBus::UsartPhy::PhyInit( void )
     dataConfig.RxBuffer           = messageRxBuffer;
     dataConfig.RxBufferSize       = messageBufferMaxLen;
     dataConfig.RxBufferMode       = USART_BUFFER_MODE_ONE_SHOT;
+#if defined(STM32F4)
+    dataConfig.RxEndMode          = USART_RX_END_IDLE;
+#else
     dataConfig.RxEndMode          = USART_RX_END_TIMEOUT;
+#endif
+#if defined(USART_DMA_CODE_UNUSED)
+    dataConfig.TxDma              = hwConfig.TxDma;
+    dataConfig.RxDma              = hwConfig.RxDma;
+#else
     dataConfig.TxDmaPeriphId      = USART_DMA_PERIPH_1;
     dataConfig.TxDmaChannelId     = hwConfig.TxDmaChannel;
-    dataConfig.TxDmaPriority      = USART_DMA_PRIORITY_LOW;
     dataConfig.RxDmaPeriphId      = USART_DMA_PERIPH_1;
     dataConfig.RxDmaChannelId     = hwConfig.RxDmaChannel;
+#endif
+    dataConfig.TxDmaPriority      = USART_DMA_PRIORITY_LOW;
     dataConfig.RxDmaPriority      = USART_DMA_PRIORITY_HIGH;
     dataConfig.IrqPriority        = itModBus_PhyIrqPriority;
     dataConfig.TxCompleteCallback = itModBus_PhyCallbacks[ phyPort ].TxComplete;
@@ -283,8 +294,13 @@ void ItModBus::UsartPhy::PhyInit( void )
         busConfig.BusRxPin       = hwConfig.RxPin;
         busConfig.DataConfig     = &dataConfig;
 
+#if defined(STM32F4)
+        /* No receiver timeout - the idle line ends the frame */
+        busConfig.RxTimeoutValue = 0u;
+#else
         /* 3.5 characters of silence - end of ModBus RTU frame */
         busConfig.RxTimeoutValue = ( ( 7u * Get_CharacterBits() ) + 1u ) / 2u;
+#endif
 
         switch( busConfiguration.Parity )
         {
@@ -321,7 +337,11 @@ void ItModBus::UsartPhy::PhyInit( void )
 
     if( USART_REQUEST_OK == initState )
     {
-        initOk = ( GPIO_REQUEST_OK == Gpio_Set_PinPull( hwConfig.RxGpioPort, hwConfig.RxGpioPin, GPIO_PIN_PULL_UP ) );
+        /* GPIO port and pin of the RX pin from its code of the Usart MCAL */
+        const gpio_PortId_t rxPort = (gpio_PortId_t)USART_BIT_MASK_DECODE_PORT( (uint32_t)hwConfig.RxPin );
+        const gpio_PinId_t  rxPin  = (gpio_PinId_t)USART_BIT_MASK_DECODE_PIN( (uint32_t)hwConfig.RxPin );
+
+        initOk = ( GPIO_REQUEST_OK == Gpio_Set_PinPull( rxPort, rxPin, GPIO_PIN_PULL_UP ) );
     }
     else
     {

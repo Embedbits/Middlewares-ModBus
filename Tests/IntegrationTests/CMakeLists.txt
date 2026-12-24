@@ -25,7 +25,7 @@ IntegrationTesting_Add_Test(
                     ModBusCore_Lib      # module under test
                     Usart_Lib           # physical layer (USART MCAL)
                     Gpio_Lib            # RX pin pull-up
-                    Tim_Lib             # 1 ms time base of ModBus tasks (TIM2), debug halt detection (TIM6)
+                    Tim_Lib             # 1 ms time base of ModBus tasks (TIM2), debug halt detection (TIM6, MCU without TIM6: TIM5)
                     Nvic_Lib            # reset of test case repeated after debug halt
     TIMEOUT         120
     CASE_TIMEOUT    20

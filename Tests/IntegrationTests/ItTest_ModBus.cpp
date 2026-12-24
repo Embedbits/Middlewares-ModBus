@@ -20,21 +20,29 @@
  *   passed to the application by the master transport layer.
  * - Slave application data (registers, coils) are equal to the model.
  *
- * Required wiring (NUCLEO-H503RB):
+ * Required wiring: the pair of UARTs of the fixture feature UART_PAIR of the
+ * board inventory (EmBi_Tester, IntegrationTestBoards.yml), TX of each UART
+ * wired to RX of the other one. The UARTs and pins are the parameters of the
+ * feature (compile definitions IT_FEATURE_UART_PAIR_<KEY>), eg. NUCLEO-H503RB
+ * UART_PAIR: { A_BUS: '1', A_TX: PB14, A_RX: PA10, B_BUS: '2', B_TX: PB0, B_RX: PB1 }:
  *
- *      Master USART1 TX  PB14  ------>  PB1  USART2 RX  Slave
- *      Master USART1 RX  PB15  <------  PA2  USART2 TX  Slave
+ *      Master USART1 TX  PB14  ------>  PB1   USART2 RX  Slave
+ *      Master USART1 RX  PA10  <------  PB0   USART2 TX  Slave
+ *
+ * The tests are ignored on a board without these parameters.
  *
  * Used resources (see board configuration below):
- * - USART1 (master), USART2 (slave), USART interrupts
- * - GPDMA1 channels 0 - 3 (DMA mode test cases)
+ * - master UART (bus A of the pair), slave UART (bus B), USART interrupts
+ * - DMA (DMA mode test cases): STM32F4 / F7 / L4 the streams / channels of the
+ *   feature parameters, STM32G4 DMA1 channels 1 - 4, other families DMA1 /
+ *   GPDMA1 channels 0 - 3
  * - TIM2 - 1 ms time base of ModBus tasks
- * - TIM6 - detection of debug halts (runs while the core is halted)
+ * - TIM6 (MCU without TIM6: TIM5) - detection of debug halts (runs while the core is halted)
  *
  * Debug halts: the host (probe-rs) halts the core for a few milliseconds on
  * every read of the result mailbox. Interrupts are not served during the halt,
  * the USART receiver can overrun and frames get lost. TIM2 is frozen during
- * the halt, TIM6 is not - their difference is the halt time. Exchange with
+ * the halt, the halt timer is not - their difference is the halt time. Exchange with
  * transport failure (USART error, lost frame, unexpected request status)
  * during which the core was halted is repeated (max. 3 times, reported by
  * INFO line) - in place in random sequences (all generated requests are
@@ -65,7 +73,7 @@
 #include "Tim_Port.h"                       /* Time base of ModBus tasks      */
 #include "Usart_Port.h"                     /* USART configuration read back  */
 #include "Nvic_Port.h"                      /* Reset of repeated test case    */
-#include "Stm32_system.h"                   /* DBGMCU - TIM6 runs in halt     */
+#include "Stm32_system.h"                   /* DBGMCU - halt timer runs      */
 #include <utility>                          /* std::index_sequence            */
 /* ============================= TYPEDEFS =================================== */
 
@@ -115,34 +123,116 @@ static const char *It_ModBus_Message        ( const char *text, uint32_t number 
 /* ========================= SYMBOLIC CONSTANTS ============================= */
 
 /*----------------------------- Board configuration --------------------------*/
-#if defined(IT_BOARD_NUCLEO_H503RB)
+/* The pair of UARTs comes from the parameters of the fixture feature UART_PAIR of the board inventory
+ * (EmBi_Tester, IntegrationTestBoards.yml), compile definitions IT_FEATURE_UART_PAIR_<KEY>: A_BUS / B_BUS
+ * the number of the UART (USART_BUS_<n>), A_TX / A_RX / B_TX / B_RX its pins (USART_TX_PIN_BUS<n>_<pin>),
+ * STM32F4 / F7 / L4 the DMA streams / channels A_TX_DMA / A_RX_DMA / B_TX_DMA / B_RX_DMA
+ * (USART_TX_DMA_BUS<n>_<value>). Master = bus A of the pair, slave = bus B. */
 
-    /** Master - USART1, TX PB14, RX PB15 */
-    static constexpr itModBus_PortConfig_t itModBus_MasterPort =
-    {
-        USART_BUS_1, USART_TX_PIN_BUS1_PB14, USART_RX_PIN_BUS1_PB15, GPIO_PORT_B, GPIO_PIN_ID_15,
-        USART_DMA_CHANNEL_0, USART_DMA_CHANNEL_1
-    };
+/** Names of the Usart MCAL from the parameters (two levels: the parameters are expanded first) */
+#define IT_MODBUS_BUS_(NUM)                 USART_BUS_##NUM
+#define IT_MODBUS_BUS(NUM)                  IT_MODBUS_BUS_(NUM)
+#define IT_MODBUS_TX_PIN_(NUM, PIN)         USART_TX_PIN_BUS##NUM##_##PIN
+#define IT_MODBUS_TX_PIN(NUM, PIN)          IT_MODBUS_TX_PIN_(NUM, PIN)
+#define IT_MODBUS_RX_PIN_(NUM, PIN)         USART_RX_PIN_BUS##NUM##_##PIN
+#define IT_MODBUS_RX_PIN(NUM, PIN)          IT_MODBUS_RX_PIN_(NUM, PIN)
+#define IT_MODBUS_TX_DMA_(NUM, DMA)         USART_TX_DMA_BUS##NUM##_##DMA
+#define IT_MODBUS_TX_DMA(NUM, DMA)          IT_MODBUS_TX_DMA_(NUM, DMA)
+#define IT_MODBUS_RX_DMA_(NUM, DMA)         USART_RX_DMA_BUS##NUM##_##DMA
+#define IT_MODBUS_RX_DMA(NUM, DMA)          IT_MODBUS_RX_DMA_(NUM, DMA)
 
-    /** Slave - USART2, TX PA2, RX PB1 (USART3 is ST-LINK VCP) */
-    static constexpr itModBus_PortConfig_t itModBus_SlavePort =
-    {
-        USART_BUS_2, USART_TX_PIN_BUS2_PA2, USART_RX_PIN_BUS2_PB1, GPIO_PORT_B, GPIO_PIN_ID_1,
-        USART_DMA_CHANNEL_2, USART_DMA_CHANNEL_3
-    };
+#if defined(IT_FEATURE_UART_PAIR_A_BUS)
 
-    /** Halt timer keeps counting while the core is halted (frozen by IntegrationTesting) */
-    #define IT_MODBUS_HALT_TIM_UNFREEZE()   LL_DBGMCU_APB1_GRP1_UnFreezePeriph( LL_DBGMCU_APB1_GRP1_TIM6_STOP )
+    #define IT_MODBUS_PAIR_AVAILABLE        ( 1u )
+    #define IT_MODBUS_MASTER_BUS            IT_MODBUS_BUS( IT_FEATURE_UART_PAIR_A_BUS )
+    #define IT_MODBUS_MASTER_TX_PIN         IT_MODBUS_TX_PIN( IT_FEATURE_UART_PAIR_A_BUS, IT_FEATURE_UART_PAIR_A_TX )
+    #define IT_MODBUS_MASTER_RX_PIN         IT_MODBUS_RX_PIN( IT_FEATURE_UART_PAIR_A_BUS, IT_FEATURE_UART_PAIR_A_RX )
+    #define IT_MODBUS_SLAVE_BUS             IT_MODBUS_BUS( IT_FEATURE_UART_PAIR_B_BUS )
+    #define IT_MODBUS_SLAVE_TX_PIN          IT_MODBUS_TX_PIN( IT_FEATURE_UART_PAIR_B_BUS, IT_FEATURE_UART_PAIR_B_TX )
+    #define IT_MODBUS_SLAVE_RX_PIN          IT_MODBUS_RX_PIN( IT_FEATURE_UART_PAIR_B_BUS, IT_FEATURE_UART_PAIR_B_RX )
+
+    #if defined(USART_DMA_CODE_UNUSED)
+        /* STM32F4 / F7 / L4: the DMA stream / channel is fixed by the UART - parameters of the board */
+        #if !defined(IT_FEATURE_UART_PAIR_A_TX_DMA) || \
+            !defined(IT_FEATURE_UART_PAIR_A_RX_DMA) || \
+            !defined(IT_FEATURE_UART_PAIR_B_TX_DMA) || \
+            !defined(IT_FEATURE_UART_PAIR_B_RX_DMA)
+            #error "UART_PAIR of the board inventory has no A_TX_DMA / A_RX_DMA / B_TX_DMA / B_RX_DMA (STM32F4 / F7 / L4)."
+        #endif
+        #define IT_MODBUS_MASTER_TX_DMA     IT_MODBUS_TX_DMA( IT_FEATURE_UART_PAIR_A_BUS, IT_FEATURE_UART_PAIR_A_TX_DMA )
+        #define IT_MODBUS_MASTER_RX_DMA     IT_MODBUS_RX_DMA( IT_FEATURE_UART_PAIR_A_BUS, IT_FEATURE_UART_PAIR_A_RX_DMA )
+        #define IT_MODBUS_SLAVE_TX_DMA      IT_MODBUS_TX_DMA( IT_FEATURE_UART_PAIR_B_BUS, IT_FEATURE_UART_PAIR_B_TX_DMA )
+        #define IT_MODBUS_SLAVE_RX_DMA      IT_MODBUS_RX_DMA( IT_FEATURE_UART_PAIR_B_BUS, IT_FEATURE_UART_PAIR_B_RX_DMA )
+    #elif defined(STM32G4)
+        /* DMA1 channels 1 - 4, the requests are routed by DMAMUX */
+        #define IT_MODBUS_MASTER_TX_DMA     ( USART_DMA_CHANNEL_1 )
+        #define IT_MODBUS_MASTER_RX_DMA     ( USART_DMA_CHANNEL_2 )
+        #define IT_MODBUS_SLAVE_TX_DMA      ( USART_DMA_CHANNEL_3 )
+        #define IT_MODBUS_SLAVE_RX_DMA      ( USART_DMA_CHANNEL_4 )
+    #else
+        /* DMA1 streams (DMAMUX) / GPDMA1 channels 0 - 3 */
+        #define IT_MODBUS_MASTER_TX_DMA     ( USART_DMA_CHANNEL_0 )
+        #define IT_MODBUS_MASTER_RX_DMA     ( USART_DMA_CHANNEL_1 )
+        #define IT_MODBUS_SLAVE_TX_DMA      ( USART_DMA_CHANNEL_2 )
+        #define IT_MODBUS_SLAVE_RX_DMA      ( USART_DMA_CHANNEL_3 )
+    #endif /* USART_DMA_CODE_UNUSED */
 
 #else
-    #error "Board of ModBus integration tests is not defined (INTEGRATION_TEST_BOARD)."
-#endif
+
+    /** No pair of UARTs known for the board - the tests are ignored (placeholders) */
+    #define IT_MODBUS_PAIR_AVAILABLE        ( 0u )
+    #define IT_MODBUS_MASTER_BUS            ( USART_BUS_1 )
+    #define IT_MODBUS_MASTER_TX_PIN         ( USART_TX_PIN_UNUSED )
+    #define IT_MODBUS_MASTER_RX_PIN         ( USART_RX_PIN_UNUSED )
+    #define IT_MODBUS_SLAVE_BUS             ( USART_BUS_2 )
+    #define IT_MODBUS_SLAVE_TX_PIN          ( USART_TX_PIN_UNUSED )
+    #define IT_MODBUS_SLAVE_RX_PIN          ( USART_RX_PIN_UNUSED )
+    #if defined(USART_DMA_CODE_UNUSED)
+        #define IT_MODBUS_MASTER_TX_DMA     ( USART_TX_DMA_UNUSED )
+        #define IT_MODBUS_MASTER_RX_DMA     ( USART_RX_DMA_UNUSED )
+        #define IT_MODBUS_SLAVE_TX_DMA      ( USART_TX_DMA_UNUSED )
+        #define IT_MODBUS_SLAVE_RX_DMA      ( USART_RX_DMA_UNUSED )
+    #else
+        #define IT_MODBUS_MASTER_TX_DMA     ( USART_DMA_CHANNEL_CNT )
+        #define IT_MODBUS_MASTER_RX_DMA     ( USART_DMA_CHANNEL_CNT )
+        #define IT_MODBUS_SLAVE_TX_DMA      ( USART_DMA_CHANNEL_CNT )
+        #define IT_MODBUS_SLAVE_RX_DMA      ( USART_DMA_CHANNEL_CNT )
+    #endif /* USART_DMA_CODE_UNUSED */
+
+#endif /* IT_FEATURE_UART_PAIR_A_BUS */
+
+/** Master - bus A of the pair */
+static constexpr itModBus_PortConfig_t itModBus_MasterPort =
+{
+    IT_MODBUS_MASTER_BUS,
+    IT_MODBUS_MASTER_TX_PIN,
+    IT_MODBUS_MASTER_RX_PIN,
+    IT_MODBUS_MASTER_TX_DMA,
+    IT_MODBUS_MASTER_RX_DMA
+};
+
+/** Slave - bus B of the pair */
+static constexpr itModBus_PortConfig_t itModBus_SlavePort =
+{
+    IT_MODBUS_SLAVE_BUS,
+    IT_MODBUS_SLAVE_TX_PIN,
+    IT_MODBUS_SLAVE_RX_PIN,
+    IT_MODBUS_SLAVE_TX_DMA,
+    IT_MODBUS_SLAVE_RX_DMA
+};
 
 /** Reference timer of ModBus tasks (1 count = 1 us) */
 #define IT_MODBUS_REF_TIM                   ( TIM_PERIPH_2 )
 
-/** Timer of debug halt detection (16 bit, 1 count = 200 us, runs during debug halt) */
-#define IT_MODBUS_HALT_TIM                  ( TIM_PERIPH_6 )
+/** Timer of debug halt detection (16 bit, 1 count = 200 us, runs during debug halt), TIM5 on an MCU
+ *  without TIM6, and the macro that keeps it counting while the core is halted (frozen by IntegrationTesting) */
+#if defined(TIM6)
+    #define IT_MODBUS_HALT_TIM              ( TIM_PERIPH_6 )
+    #define IT_MODBUS_HALT_TIM_UNFREEZE()   LL_DBGMCU_APB1_GRP1_UnFreezePeriph( LL_DBGMCU_APB1_GRP1_TIM6_STOP )
+#else
+    #define IT_MODBUS_HALT_TIM              ( TIM_PERIPH_5 )
+    #define IT_MODBUS_HALT_TIM_UNFREEZE()   LL_DBGMCU_APB1_GRP1_UnFreezePeriph( LL_DBGMCU_APB1_GRP1_TIM5_STOP )
+#endif /* TIM6 */
 
 /** Frequency of halt timer [Hz] - 16 bit counter overflows after 13 s */
 static constexpr uint32_t        itModBus_HaltTimFreq      = 5000u;
@@ -451,6 +541,12 @@ extern "C"
 
 void setUp( void )
 {
+    /* Every test needs the pair of UARTs: ignored on a board without the parameters of the fixture
+     * feature UART_PAIR (the pins of the pair) */
+#if ( 0u == IT_MODBUS_PAIR_AVAILABLE )
+    TEST_IGNORE_MESSAGE( "No pair of UARTs (fixture feature UART_PAIR with its pins) known for the board" );
+#endif
+
     itModBus_RandomState = itModBus_RandomSeed;
     itModBus_ExchangeIdx = 0u;
     itModBus_RegWriteCnt = 0u;
@@ -999,7 +1095,7 @@ void It_ModBus_RandomRequests_IsrMode_AllExchangesValid( void )
 /**
  * \brief   Random sequence of requests in DMA mode (115200 Bd 8E1).
  *
- * \details Both physical layers transfer data by GPDMA1, 100 random requests.
+ * \details Both physical layers transfer data by DMA, 100 random requests.
  *
  * \par Expected results
  * - Every exchange as expected, slave data equal the model, no USART error.
@@ -1091,7 +1187,7 @@ static void It_ModBus_Init( modBus_Baudrate_t baudrate, modBus_Parity_t parity,
 
 /**
  * \brief Initializes and starts time base of ModBus tasks (TIM2, 1 MHz, free running)
- *        and timer of debug halt detection (TIM6, 5 kHz, free running, not frozen in halt)
+ *        and timer of debug halt detection (TIM6 / TIM5, 5 kHz, free running, not frozen in halt)
  */
 static void It_ModBus_Init_TimeBase( void )
 {
